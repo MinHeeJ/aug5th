@@ -24,6 +24,8 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-common_app}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-common_app_password}
       FILE_STORAGE_ROOT: /var/lib/common-foundation/attachments
+      NEIS_OPEN_API_KEY: ${NEIS_OPEN_API_KEY:-}
+      NEIS_SCHOOL_INFO_TIMEOUT_MILLIS: ${NEIS_SCHOOL_INFO_TIMEOUT_MILLIS:-3000}
     volumes:
       - attachment-files:/var/lib/common-foundation/attachments
     ports:

@@ -76,6 +76,28 @@ class FoundationMigrationContractTest {
         assertThat(seed).contains("INSERT INTO data_scope_permissions");
     }
 
+    @Test
+    void schoolInfoLookupMigrationAddsOnlyMenuAndR09PermissionWithoutPersistenceTable() throws IOException {
+        String migration = migration("db/migration/V28__school_info_lookup_menu.sql");
+        String baselineSeed = migration("db/migration/V2__foundation_seed.sql");
+
+        assertThat(migration)
+            .contains("M-EXTERNAL-INTEGRATIONS")
+            .contains("외부 연동")
+            .contains("M-SCHOOL-INFO")
+            .contains("학교정보 조회")
+            .contains("SCR-SCHOOL-INFO")
+            .contains("/admin/integrations/school-info")
+            .contains("'ROLE', 'R09', 'M-SCHOOL-INFO', true")
+            .contains("'R09', 'SCR-SCHOOL-INFO', 'READ', true");
+        assertThat(migration)
+            .doesNotContain("CREATE TABLE")
+            .doesNotContain("school_info")
+            .doesNotContain("INSERT INTO audit_logs")
+            .doesNotContain("MyBatis");
+        assertThat(baselineSeed).doesNotContain("SCR-SCHOOL-INFO");
+    }
+
     private static String migration(String path) throws IOException {
         ClassPathResource resource = new ClassPathResource(path);
         assertThat(resource.exists()).as(path + " must exist").isTrue();

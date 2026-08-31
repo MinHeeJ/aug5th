@@ -2545,7 +2545,7 @@ test("smoke: opens batch-result route, loads immutable result counts, and previe
 
   await waitFor(() =>
     expect(fetchMock).toHaveBeenCalledWith(
-      "/api/admin/batch-results/100/log",
+      "/api/admin/batch-results/10/log",
       expect.objectContaining({ credentials: "include" }),
     ),
   );
