@@ -616,6 +616,23 @@ type HealthData = {
   timestamp: string;
 };
 
+type SchoolInfoRow = {
+  education_office_name: string;
+  school_name: string;
+  school_kind: string;
+  location_name: string;
+  foundation_type: string;
+  road_address: string;
+  telephone_number: string;
+};
+
+type SchoolInfoListResponse = {
+  items: SchoolInfoRow[];
+  renderedCount: number;
+  screenId: string;
+  requiredRole: string;
+};
+
 const sizeOptions = [20, 50, 100];
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
@@ -698,6 +715,13 @@ const NAV_GROUPS = [
       { href: "/admin/operations/batch-results", label: "배치 결과 조회" },
     ],
   },
+  {
+    label: "외부 연동",
+    accent: "bg-[#01ffcc]",
+    items: [
+      { href: "/admin/integrations/school-info", label: "학교정보 조회" },
+    ],
+  },
 ];
 
 const ROUTE_MENU_PATHS: Record<string, string> = {
@@ -736,6 +760,7 @@ const ROUTE_MENU_PATHS: Record<string, string> = {
     "시스템 운영 관리 > 배치작업 관리 > 배치 실행 관리",
   "/admin/operations/batch-results":
     "시스템 운영 관리 > 배치작업 관리 > 배치 결과 조회",
+  "/admin/integrations/school-info": "시스템 관리 > 외부 연동 > 학교 정보 조회",
 };
 
 function AppShell({ children }: { children: ReactNode }) {
@@ -1110,6 +1135,9 @@ export default function App() {
   }
   if (path === "/admin/operations/batch-results") {
     return <BatchResultManagementPage />;
+  }
+  if (path === "/admin/integrations/school-info") {
+    return <SchoolInfoLookupPage />;
   }
   return <SetupHome />;
 }
@@ -11354,7 +11382,7 @@ function BatchResultManagementPage() {
     setFieldErrors({});
     try {
       const result = await requestJson<BatchResultLogResponse>(
-        `/api/admin/batch-results/${selectedResult.batchResultId}/log`,
+        `/api/admin/batch-results/${selectedResult.batchExecutionId}/log`,
       );
       setLogPreview(result);
       setMessage(result.accessMessage);
@@ -11679,6 +11707,243 @@ function BatchResultManagementPage() {
             </aside>
           </section>
         ) : null}
+      </section>
+    </AppShell>
+  );
+}
+
+function SchoolInfoLookupPage() {
+  const [user, setUser] = useState<AuthenticatedUser | null>(null);
+  const [schoolName, setSchoolName] = useState("");
+  const [educationOfficeCode, setEducationOfficeCode] = useState("");
+  const [rows, setRows] = useState<SchoolInfoRow[]>([]);
+  const [state, setState] = useState<ViewState>("loading");
+  const [message, setMessage] = useState("세션 확인 중입니다.");
+
+  useEffect(() => {
+    requestJson<AuthenticatedUser>("/api/auth/session")
+      .then((sessionUser) => {
+        setUser(sessionUser);
+        setState("empty");
+        setMessage("조회 조건을 입력하거나 비워 둔 채 조회를 실행하세요.");
+      })
+      .catch((caught) => {
+        const error = caught as Error & { status?: number };
+        setState(error.status === 403 ? "permission" : "error");
+        setMessage(error.message);
+      });
+  }, []);
+
+  async function loadSchoolInfo() {
+    setState("loading");
+    setMessage("조회 중...");
+    const params = new URLSearchParams();
+    if (schoolName.trim()) {
+      params.set("schoolName", schoolName.trim());
+    }
+    if (educationOfficeCode.trim()) {
+      params.set("educationOfficeCode", educationOfficeCode.trim());
+    }
+    params.set("page", "1");
+    params.set("size", "100");
+    try {
+      const body = await requestJson<SchoolInfoListResponse>(
+        `/api/admin/school-info?${params.toString()}`,
+      );
+      setRows(body.items);
+      if (body.items.length === 0) {
+        setState("empty");
+        setMessage("조회 결과가 없습니다");
+        return;
+      }
+      setState("success");
+      setMessage(`실제 표시 ${body.items.length}건`);
+    } catch (caught) {
+      const error = caught as Error & { status?: number };
+      setState(error.status === 403 ? "permission" : "error");
+      setMessage(error.message);
+    }
+  }
+
+  function resetConditions() {
+    setSchoolName("");
+    setEducationOfficeCode("");
+  }
+
+  if (!user && state === "error") {
+    return (
+      <AppShell>
+        <LoginPanel
+          onLogin={(nextUser) => {
+            setUser(nextUser);
+            setState("empty");
+            setMessage("조회 조건을 입력하거나 비워 둔 채 조회를 실행하세요.");
+          }}
+        />
+      </AppShell>
+    );
+  }
+
+  return (
+    <AppShell>
+      <section
+        className="space-y-7 sm:space-y-8 lg:space-y-9"
+        data-testid="school-info-page"
+      >
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <div className="mb-3 inline-flex border-2 border-black bg-primary px-2.5 py-1 font-head text-xs font-black uppercase tracking-[0.14em] shadow-hard">
+              SCR-SCHOOL-INFO
+            </div>
+            <h1 className="font-head text-4xl font-black uppercase leading-none tracking-tight sm:text-5xl">
+              학교정보 조회
+            </h1>
+            <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+              NEIS 학교기본정보 공개 API 배선을 검증합니다. 조회 결과는 화면에만
+              표시하고 저장하지 않습니다.
+            </p>
+          </div>
+          <div className="rounded border-2 border-black bg-card px-4 py-3 font-head text-sm font-black shadow-hard">
+            {user
+              ? `${user.userId} / ${user.roles.join(", ")}`
+              : "세션 확인 중"}
+          </div>
+        </div>
+
+        <form
+          className="grid grid-cols-1 gap-4 border-2 border-black bg-card p-4 shadow-hard sm:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_7rem_7rem] sm:p-5"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void loadSchoolInfo();
+          }}
+        >
+          <label className="block">
+            <span className="mb-2 block font-head text-sm font-bold">
+              학교명
+            </span>
+            <input
+              className="h-12 w-full rounded border-2 border-black bg-white px-4 py-2 shadow-hard"
+              data-testid="school-info-school-name-input"
+              placeholder="예: 가락"
+              value={schoolName}
+              onChange={(event) => setSchoolName(event.target.value)}
+            />
+          </label>
+          <label className="block">
+            <span className="mb-2 block font-head text-sm font-bold">
+              시도교육청
+            </span>
+            <input
+              className="h-12 w-full rounded border-2 border-black bg-white px-4 py-2 shadow-hard"
+              data-testid="school-info-office-code-input"
+              placeholder="예: B10"
+              value={educationOfficeCode}
+              onChange={(event) => setEducationOfficeCode(event.target.value)}
+            />
+          </label>
+          <button
+            className="h-12 self-end rounded border-2 border-black bg-primary px-4 font-head text-sm font-black shadow-hard transition-all hover:-translate-x-px hover:-translate-y-px hover:shadow-hard-lg disabled:opacity-60"
+            data-testid="school-info-search-button"
+            disabled={state === "loading"}
+            type="submit"
+          >
+            조회
+          </button>
+          <button
+            className="h-12 self-end rounded border-2 border-black bg-card px-4 font-head text-sm font-black shadow-hard transition-all hover:-translate-x-px hover:-translate-y-px hover:bg-accent hover:shadow-hard-lg"
+            data-testid="school-info-reset-button"
+            type="button"
+            onClick={resetConditions}
+          >
+            초기화
+          </button>
+        </form>
+
+        <div
+          className={`border-2 border-black px-4 py-3 font-head text-sm font-black shadow-hard ${state === "error" ? "bg-destructive text-white" : state === "permission" ? "bg-destructive text-white" : "bg-card"}`}
+          role={
+            state === "error" || state === "permission" ? "alert" : "status"
+          }
+        >
+          {state === "loading"
+            ? "조회 중..."
+            : state === "permission"
+              ? "PERMISSION DENIED"
+              : message}
+          {state === "permission" ? (
+            <span className="ml-2">{message}</span>
+          ) : null}
+        </div>
+
+        <div
+          className="overflow-hidden border-2 border-black bg-card shadow-hard"
+          data-testid="school-info-result-table"
+        >
+          <div className="flex items-center justify-between gap-3 border-b-2 border-black bg-muted px-4 py-3">
+            <h2 className="font-head text-lg font-black">결과</h2>
+            <span className="border-2 border-black bg-primary px-2 py-1 font-head text-xs font-black">
+              실제 표시 {rows.length}건
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="min-w-full border-collapse text-left text-sm">
+              <thead className="bg-black text-white">
+                <tr>
+                  {[
+                    "교육청명",
+                    "학교명",
+                    "학교종류",
+                    "소재지",
+                    "설립구분",
+                    "도로명주소",
+                    "전화번호",
+                  ].map((header) => (
+                    <th
+                      key={header}
+                      className="whitespace-nowrap px-3 py-3 font-head text-xs font-black uppercase"
+                    >
+                      {header}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr
+                    key={`${row.education_office_name}-${row.school_name}-${row.road_address}`}
+                    className="border-t-2 border-black"
+                    data-testid="school-info-result-row"
+                  >
+                    <td className="px-3 py-3">{row.education_office_name}</td>
+                    <td className="px-3 py-3 font-bold">{row.school_name}</td>
+                    <td className="px-3 py-3">{row.school_kind}</td>
+                    <td className="px-3 py-3">{row.location_name}</td>
+                    <td className="px-3 py-3">{row.foundation_type}</td>
+                    <td className="px-3 py-3">{row.road_address}</td>
+                    <td className="px-3 py-3">{row.telephone_number}</td>
+                  </tr>
+                ))}
+                {rows.length === 0 ? (
+                  <tr>
+                    <td
+                      className="px-3 py-8 text-center text-muted-foreground"
+                      colSpan={7}
+                    >
+                      {state === "loading"
+                        ? "조회 중..."
+                        : "조회 결과가 없습니다"}
+                    </td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <p className="border-2 border-black bg-accent px-4 py-3 text-sm shadow-hard">
+          조회 결과는 저장하지 않으며 인증키 미설정 시 표본 5건만 표시될 수
+          있습니다.
+        </p>
       </section>
     </AppShell>
   );

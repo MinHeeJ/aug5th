@@ -51,7 +51,7 @@ class SCRBATCHRESULTContractTest {
             .contains("REQ-102")
             .contains("REQ-103")
             .contains("배치 결과 조회")
-            .contains("배치 결과 조회·로그 조회");
+            .contains("/api/admin/batch-results/{executionId}/log");
     }
 
     @Test
@@ -105,7 +105,7 @@ class SCRBATCHRESULTContractTest {
     void getBatchResultLogReturnsOnlyLogLinkedToExecution() throws Exception {
         when(authService.authenticate("ADMIN-SESSION"))
             .thenReturn(new SessionPrincipal("ADMIN-SESSION", new AuthenticatedUser("admin", List.of("R09"), "ALL")));
-        when(batchResultManagementService.getBatchResultLog(eq(31L)))
+        when(batchResultManagementService.getBatchResultLog(eq(10L)))
             .thenReturn(new BatchResultLogResponse(
                 31L,
                 10L,
@@ -115,7 +115,7 @@ class SCRBATCHRESULTContractTest {
                 "결과 조회 화면에서는 로그를 수정·삭제하지 않습니다."
             ));
 
-        mockMvc.perform(get("/api/admin/batch-results/31/log")
+        mockMvc.perform(get("/api/admin/batch-results/10/log")
                 .cookie(new Cookie("KNUE_SESSION_ID", "ADMIN-SESSION")))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.data.batchResultId").value(31))
@@ -123,7 +123,7 @@ class SCRBATCHRESULTContractTest {
             .andExpect(jsonPath("$.data.logFileId").value(501))
             .andExpect(jsonPath("$.data.logFileName").value("batch-COMMON-AUDIT-ROLLUP-10.log"));
 
-        verify(batchResultManagementService).getBatchResultLog(31L);
+        verify(batchResultManagementService).getBatchResultLog(10L);
     }
 
     @Test

@@ -53,8 +53,7 @@ paths:
       - 시드 관리자 admin/admin 로그인을 허용한다
       - 인증 실패 시 세션을 생성하지 않는다
       x-side-effects:
-      - user_sessions 레코드를 ACTIVE 상태로 생성한다
-      - active user_sessions row is created for the authenticated session
+      - user_sessions 레코드를 active 세션(저장값 ACTIVE) 상태로 생성한다
       - 접속 감사로그를 기록한다
       x-required-tests:
       - 'happy: admin/admin 로그인 -> user_sessions.session_status=ACTIVE 조회'
@@ -138,92 +137,6 @@ paths:
                 $ref: '#/components/schemas/ApiResponse'
         '401':
           description: Unauthorized
-          content:
-            application/json:
-              schema:
-                allOf:
-                - $ref: '#/components/schemas/ApiResponse'
-                - type: object
-                  properties:
-                    error:
-                      $ref: '#/components/schemas/ApiError'
-  /api/auth/session:
-    get:
-      operationId: currentSession
-      summary: 현재 인증 세션 조회
-      x-related-requirements:
-      - REQ-082
-      - REQ-114
-      - REQ-115
-      - REQ-116
-      - REQ-117
-      - REQ-126
-      - REQ-166
-      - REQ-167
-      - REQ-198
-      x-roles:
-      - R01
-      - R02
-      - R03
-      - R04
-      - R05
-      - R06
-      - R07
-      - R08
-      - R09
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiResponse'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                allOf:
-                - $ref: '#/components/schemas/ApiResponse'
-                - type: object
-                  properties:
-                    error:
-                      $ref: '#/components/schemas/ApiError'
-  /api/admin/foundation/data-scope:
-    get:
-      operationId: getFoundationDataScope
-      summary: 공통 권한 데이터 범위 조회
-      x-related-requirements:
-      - REQ-114
-      - REQ-115
-      - REQ-116
-      - REQ-117
-      - REQ-126
-      - REQ-166
-      - REQ-167
-      - REQ-198
-      x-roles:
-      - R09
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiResponse'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                allOf:
-                - $ref: '#/components/schemas/ApiResponse'
-                - type: object
-                  properties:
-                    error:
-                      $ref: '#/components/schemas/ApiError'
-        '403':
-          description: Forbidden
           content:
             application/json:
               schema:
@@ -4200,7 +4113,7 @@ paths:
   /api/admin/batch-results:
     get:
       operationId: listBatchResults
-      summary: 배치 결과 조회·로그 조회
+      summary: 배치 결과 조회 조회
       x-related-requirements:
       - REQ-100
       - REQ-101
@@ -4883,7 +4796,7 @@ paths:
                   properties:
                     error:
                       $ref: '#/components/schemas/ApiError'
-  /api/admin/batch-results/{batchResultId}/log:
+  /api/admin/batch-results/{executionId}/log:
     get:
       operationId: getBatchLog
       summary: 배치 로그 조회
@@ -4947,6 +4860,91 @@ paths:
                   properties:
                     error:
                       $ref: '#/components/schemas/ApiError'
+  /api/admin/school-info:
+    get:
+      operationId: listSchoolInfo
+      summary: 학교정보 조회
+      x-related-requirements:
+      - REQ-233
+      - REQ-235
+      - REQ-236
+      - REQ-237
+      - REQ-238
+      - REQ-239
+      - REQ-240
+      - REQ-241
+      - REQ-244
+      - REQ-245
+      - REQ-246
+      - REQ-247
+      - REQ-250
+      - REQ-251
+      - REQ-257
+      - REQ-258
+      - REQ-259
+      - REQ-260
+      - REQ-263
+      - REQ-267
+      x-roles:
+      - R09
+      security:
+      - sessionCookie: []
+      parameters:
+      - name: schoolName
+        in: query
+        required: false
+        schema:
+          type: string
+        description: NEIS SCHUL_NM, URL encoded by adapter
+      - name: educationOfficeCode
+        in: query
+        required: false
+        schema:
+          type: string
+        description: NEIS ATPT_OFCDC_SC_CODE
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 1
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 100
+          maximum: 100
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '400':
+          description: NEIS 연동 오류 또는 검증 오류
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      x-pagination-filtering:
+        pagination: page 기본 1, size 기본 100; UI 페이지네이션은 제공하지 않음
+        filters:
+        - schoolName
+        - educationOfficeCode
 components:
   securitySchemes:
     sessionCookie:
@@ -5020,6 +5018,26 @@ components:
       - INFECTED
       - FAILED
       - TIMEOUT
+    SchoolInfoRow:
+      type: object
+      properties:
+        education_office_name:
+          type: string
+        school_name:
+          type: string
+        school_kind:
+          type: string
+        location_name:
+          type: string
+        foundation_type:
+          type: string
+        road_address:
+          type: string
+        telephone_number:
+          type: string
+      required:
+      - education_office_name
+      - school_name
 security:
 - sessionCookie: []
 x-uncovered-requirements:
@@ -5407,3 +5425,75 @@ x-uncovered-requirements:
 - canonical_id: REQ-231
   status: non-functional
   evidence: architecture-runtime 요구로 OpenAPI operation 직접 매핑 대상이 아니며 해당 설계 산출물에서 검증한다
+- canonical_id: REQ-232
+  status: screen-only
+  evidence: 좌측 메뉴 추가은 ui-primary 소유 요구로 OpenAPI operation 직접 매핑 대상이 아니며 spec/plan/tasks
+    또는 변경 patch에서 검증한다
+- canonical_id: REQ-234
+  status: data-constraint
+  evidence: 조회 결과 비저장은 data-contract 소유 요구로 OpenAPI operation 직접 매핑 대상이 아니며 spec/plan/tasks
+    또는 변경 patch에서 검증한다
+- canonical_id: REQ-242
+  status: screen-only
+  evidence: 관리 화면 위치은 ui-primary 소유 요구로 OpenAPI operation 직접 매핑 대상이 아니며 spec/plan/tasks
+    또는 변경 patch에서 검증한다
+- canonical_id: REQ-243
+  status: screen-only
+  evidence: 메뉴 경로은 ui-primary 소유 요구로 OpenAPI operation 직접 매핑 대상이 아니며 spec/plan/tasks
+    또는 변경 patch에서 검증한다
+- canonical_id: REQ-248
+  status: non-functional
+  evidence: Port/Adapter 구조은 architecture-runtime 소유 요구로 OpenAPI operation 직접 매핑 대상이
+    아니며 spec/plan/tasks 또는 변경 patch에서 검증한다
+- canonical_id: REQ-249
+  status: data-constraint
+  evidence: DB 접근 금지은 data-contract 소유 요구로 OpenAPI operation 직접 매핑 대상이 아니며 spec/plan/tasks
+    또는 변경 patch에서 검증한다
+- canonical_id: REQ-252
+  status: non-functional
+  evidence: 호출 타임아웃은 architecture-runtime 소유 요구로 OpenAPI operation 직접 매핑 대상이 아니며 spec/plan/tasks
+    또는 변경 patch에서 검증한다
+- canonical_id: REQ-253
+  status: non-functional
+  evidence: 환경변수 인증키은 architecture-runtime 소유 요구로 OpenAPI operation 직접 매핑 대상이 아니며
+    spec/plan/tasks 또는 변경 patch에서 검증한다
+- canonical_id: REQ-254
+  status: covered
+  evidence: 키 비밀 보호은 non-functional 소유 요구로 OpenAPI operation 직접 매핑 대상이 아니며 spec/plan/tasks
+    또는 변경 patch에서 검증한다
+- canonical_id: REQ-255
+  status: covered
+  evidence: 메뉴 시드 마이그레이션은 seed-test-fixture 소유 요구로 OpenAPI operation 직접 매핑 대상이 아니며
+    spec/plan/tasks 또는 변경 patch에서 검증한다
+- canonical_id: REQ-256
+  status: screen-only
+  evidence: R09 접근 권한은 ui-supporting 소유 요구로 OpenAPI operation 직접 매핑 대상이 아니며 spec/plan/tasks
+    또는 변경 patch에서 검증한다
+- canonical_id: REQ-261
+  status: screen-only
+  evidence: 프런트 페이지 테스트은 ui-primary 소유 요구로 OpenAPI operation 직접 매핑 대상이 아니며 spec/plan/tasks
+    또는 변경 patch에서 검증한다
+- canonical_id: REQ-262
+  status: screen-only
+  evidence: 프런트 상태 테스트은 ui-primary 소유 요구로 OpenAPI operation 직접 매핑 대상이 아니며 spec/plan/tasks
+    또는 변경 patch에서 검증한다
+- canonical_id: REQ-264
+  status: out-of-scope
+  evidence: 저장·즐겨찾기·엑셀·페이지 UI 제외은 범위 밖 소유 요구로 OpenAPI operation 직접 매핑 대상이 아니며 spec/plan/tasks
+    또는 변경 patch에서 검증한다
+- canonical_id: REQ-265
+  status: out-of-scope
+  evidence: 다른 공공 API 제외은 범위 밖 소유 요구로 OpenAPI operation 직접 매핑 대상이 아니며 spec/plan/tasks
+    또는 변경 patch에서 검증한다
+- canonical_id: REQ-266
+  status: out-of-scope
+  evidence: 인증키 관리 화면 제외은 범위 밖 소유 요구로 OpenAPI operation 직접 매핑 대상이 아니며 spec/plan/tasks
+    또는 변경 patch에서 검증한다
+- canonical_id: REQ-268
+  status: non-functional
+  evidence: 최소 검증 기능은 non-functional 소유 요구로 OpenAPI operation 직접 매핑 대상이 아니며 spec/plan/tasks
+    또는 변경 patch에서 검증한다
+- canonical_id: REQ-269
+  status: non-functional
+  evidence: 오류 사유 노출 제한은 non-functional 소유 요구로 OpenAPI operation 직접 매핑 대상이 아니며 spec/plan/tasks
+    또는 변경 patch에서 검증한다

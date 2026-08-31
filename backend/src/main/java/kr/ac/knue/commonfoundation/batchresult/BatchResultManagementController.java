@@ -29,9 +29,9 @@ public class BatchResultManagementController {
         return ApiResponse.ok(batchResultManagementService.listBatchResults(BatchResultSearchCondition.of(page, size, sort, q, filter)));
     }
 
-    @GetMapping("/api/admin/batch-results/{batchResultId}/log")
-    public ApiResponse<BatchResultLogResponse> getBatchResultLog(@PathVariable long batchResultId) {
-        return ApiResponse.ok(batchResultManagementService.getBatchResultLog(batchResultId));
+    @GetMapping("/api/admin/batch-results/{executionId}/log")
+    public ApiResponse<BatchResultLogResponse> getBatchResultLog(@PathVariable long executionId) {
+        return ApiResponse.ok(batchResultManagementService.getBatchResultLog(executionId));
     }
 
     @PostMapping("/api/admin/batch-results")

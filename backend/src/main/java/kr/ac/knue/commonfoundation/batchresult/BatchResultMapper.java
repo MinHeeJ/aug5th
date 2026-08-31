@@ -17,8 +17,8 @@ public interface BatchResultMapper {
     @SelectProvider(type = BatchResultMapperSqlProvider.class, method = "countBatchResults")
     long countBatchResults(BatchResultSearchCondition condition);
 
-    @Select("select exists(select 1 from batch_results where batch_result_id = #{batchResultId})")
-    boolean existsBatchResult(@Param("batchResultId") long batchResultId);
+    @Select("select exists(select 1 from batch_results where batch_execution_id = #{executionId})")
+    boolean existsBatchResultForExecution(@Param("executionId") long executionId);
 
     @Select("""
         select
@@ -43,9 +43,9 @@ public interface BatchResultMapper {
         join batch_executions be on be.batch_execution_id = br.batch_execution_id
         left join code_details cd_batch on cd_batch.group_id = 'BATCH_DEFINITION' and cd_batch.code_value = be.batch_id
         left join attachment_files af on af.attachment_id = br.log_file_id
-        where br.batch_result_id = #{batchResultId}
+        where br.batch_execution_id = #{executionId}
         """)
-    BatchResultListItem selectBatchResult(@Param("batchResultId") long batchResultId);
+    BatchResultListItem selectBatchResultByExecutionId(@Param("executionId") long executionId);
 
     @Insert("""
         insert into audit_logs (log_type, target_key, actor_id, before_value, after_value, result)

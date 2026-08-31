@@ -38,15 +38,15 @@ public class BatchResultManagementService {
     }
 
     @Transactional
-    public BatchResultLogResponse getBatchResultLog(long batchResultId) {
+    public BatchResultLogResponse getBatchResultLog(long executionId) {
         SessionPrincipal principal = currentUserContext.current()
             .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "인증이 필요합니다."));
-        BatchResultListItem result = findResult(batchResultId);
+        BatchResultListItem result = findResultByExecutionId(executionId);
         if (result.logFileId() == null) {
             throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "연결된 배치 로그파일이 없습니다.");
         }
         batchResultMapper.insertAudit(
-            "batch_results:" + batchResultId + ":log",
+            "batch_executions:" + executionId + ":log",
             principal.user().userId(),
             jsonValue(result),
             jsonValue(Map.of(
@@ -89,11 +89,11 @@ public class BatchResultManagementService {
         );
     }
 
-    private BatchResultListItem findResult(long batchResultId) {
-        if (batchResultId < 1 || !batchResultMapper.existsBatchResult(batchResultId)) {
+    private BatchResultListItem findResultByExecutionId(long executionId) {
+        if (executionId < 1 || !batchResultMapper.existsBatchResultForExecution(executionId)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "배치 결과를 찾을 수 없습니다.");
         }
-        return batchResultMapper.selectBatchResult(batchResultId);
+        return batchResultMapper.selectBatchResultByExecutionId(executionId);
     }
 
     private static String jsonValue(Object value) {
